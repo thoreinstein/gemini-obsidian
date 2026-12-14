@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.9.1] - 2026-12-14
+
+### Security
+
+Dependency-only release. It moves the bundled and development dependencies past published advisories. No tool behavior changes.
+
+- `cross-spawn` 7.0.6 → 7.1.2: fixes command and argument injection on Windows (CVE-2026-137197, CVE-2026-137198; high).
+- `hono` 4.13.13 → 4.13.18 and `@hono/node-server` 1.19.17 → 2.1.6: fixes CSRF, `mount()` middleware bypass, router, form validator and `css` helper issues (CVE-2026-126355 to CVE-2026-126359, plus two `@hono/node-server` advisories).
+- `fast-uri` 3.1.8 → 3.1.9: four advisories.
+- `glob` 13.0.6 → 15.0.3 and `minimatch` → 11.0.12: fixes unbounded brace expansion in `ignore` patterns and `minimatch.escape()` (CVE-2026-137196, CVE-2026-140006).
+- `vitest` / `@vitest/mocker` 4.1.12: two advisories (test-only).
+
 ## [1.9.0] - 2026-10-21
 
 ### Added

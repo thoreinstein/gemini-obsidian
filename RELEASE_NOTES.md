@@ -1,3 +1,20 @@
+# Release v1.9.1
+
+## Summary
+A security patch that updates dependencies past published advisories. Tool behavior is unchanged. Update if you run the extension on Windows: the `cross-spawn` fixes close command and argument injection there.
+
+## Security
+- **`cross-spawn` 7.1.2** — command injection when the command is not a plain program name, and argument injection via backslashes before a double quote, both on Windows (CVE-2026-137197, CVE-2026-137198; high).
+- **`hono` 4.13.18, `@hono/node-server` 2.1.6** — fixes CSRF hyperlink auditing, `mount()` middleware bypass, RegExpRouter wildcard skipping, `validator('form')` multipart bypass and `css` helper HTML injection (CVE-2026-126355 to CVE-2026-126359).
+- **`fast-uri` 3.1.9** — four advisories.
+- **`glob` 15.0.3, `minimatch` 11.0.12** — `ignore` patterns now get the brace expansion limit; `minimatch.escape()` output matches the literal input (CVE-2026-137196, CVE-2026-140006).
+- **`vitest` 4.1.12** — `@vitest/mocker` advisories; test tooling only.
+
+## Notes
+- `@hono/node-server` moves to a new major version (2.x), which `@modelcontextprotocol/sdk` 1.32.0 supports. `glob` moves from 13 to 15. Type-check, all 114 tests and the build pass.
+
+---
+
 # Release v1.9.0
 
 ## Summary
