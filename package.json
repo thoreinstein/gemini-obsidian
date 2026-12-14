@@ -1,6 +1,6 @@
 {
   "name": "gemini-obsidian",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "description": "Obsidian Vault integration with local RAG capabilities",
   "main": "index.js",
   "scripts": {
