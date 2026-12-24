@@ -3,6 +3,7 @@ import * as fs from 'fs/promises';
 import * as os from 'os';
 import * as crypto from 'crypto';
 import matter from 'gray-matter';
+import { CORE_SCHEMA } from 'js-yaml';
 
 /**
  * Resolve a user-supplied relative path against a vault root, ensuring
@@ -73,13 +74,46 @@ export interface SectionRange {
 }
 
 /**
+ * Replace `#` inside fenced code blocks so it is not read as a heading.
+ * Offsets stay the same. A fence that is never closed is ignored, so a stray
+ * ``` cannot make a section swallow the rest of the note.
+ */
+function maskFencedCode(content: string): string {
+  const lines = content.split('\n');
+  let item = 0; // Content column of the list item we are in, or 0.
+  for (let i = 0; i < lines.length; i++) {
+    const marker = /^[ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)+/.exec(lines[i]);
+    if (marker) item = marker[0].length;
+    else if (/^\s*\S/.test(lines[i]) && lines[i].search(/\S/) < item) item = 0;
+    // A fence may follow list markers; backtick fences take no backtick after them.
+    const open = /^([ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)*)(`{3,}(?=[^`]*$)|~{3,})/.exec(lines[i]);
+    // Four spaces past the list item (or the margin) make indented code, not a fence.
+    if (!open || open[1].length > item + 3) continue;
+    const fence = open[2];
+    const closing = new RegExp(`^[ \\t]*${fence[0]}{${fence.length},}\\s*$`);
+    for (let j = i + 1; j < lines.length; j++) {
+      const indent = lines[j].search(/\S/);
+      // A less indented line ends the list item, and the code block with it.
+      if (indent !== -1 && indent < item) break;
+      if (indent <= item + 3 && closing.test(lines[j])) {
+        for (let k = i + 1; k < j; k++) lines[k] = lines[k].replace(/#/g, '_');
+        i = j;
+        break;
+      }
+    }
+  }
+  return lines.join('\n');
+}
+
+/**
  * Find the range of a section under a heading in markdown content.
  * Returns null if heading not found.
  */
 export function findSectionRange(content: string, heading: string): SectionRange | null {
   const escapedHeading = heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const headingRegex = new RegExp(`^(#{1,6})\\s+${escapedHeading}\\s*$`, 'm');
-  const match = headingRegex.exec(content);
+  const text = maskFencedCode(content);
+  const match = headingRegex.exec(text);
   if (!match) return null;
 
   const level = match[1].length;
@@ -88,7 +122,7 @@ export function findSectionRange(content: string, heading: string): SectionRange
   const bodyStart = headingEnd;
 
   // Find next heading at same or higher level (fewer or equal #'s)
-  const rest = content.slice(bodyStart);
+  const rest = text.slice(bodyStart);
   const nextHeadingRegex = new RegExp(`^#{1,${level}}\\s`, 'm');
   const nextMatch = nextHeadingRegex.exec(rest);
   const bodyEnd = nextMatch ? bodyStart + nextMatch.index : content.length;
@@ -154,9 +188,13 @@ type FrontmatterUpdate =
   | { key: string; value: string; updates?: never }
   | { updates: Record<string, unknown>; key?: never; value?: never };
 
+// The default YAML schema reads dates as Date objects, which are written back as
+// full timestamps. The core schema keeps them as the strings in the file.
+const YAML_OPTIONS = { schema: CORE_SCHEMA } as object;
+
 /** Apply a single key/value or a batch of updates to YAML frontmatter. Returns updated file content. */
 export function applyFrontmatterUpdate(fileContent: string, update: FrontmatterUpdate): string {
-  const parsed = matter(fileContent);
+  const parsed = matter(fileContent, YAML_OPTIONS);
   if (update.updates) {
     for (const [k, v] of Object.entries(update.updates)) {
       if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
@@ -167,7 +205,7 @@ export function applyFrontmatterUpdate(fileContent: string, update: FrontmatterU
     try { value = JSON.parse(String(update.value)); } catch { /* use as string */ }
     parsed.data[update.key] = value;
   }
-  return matter.stringify(parsed.content, parsed.data);
+  return matter.stringify(parsed.content, parsed.data, YAML_OPTIONS);
 }
 
 /**

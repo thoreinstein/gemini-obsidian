@@ -57113,6 +57113,7 @@ var fs4 = __toESM(require("fs/promises"));
 var os2 = __toESM(require("os"));
 var crypto2 = __toESM(require("crypto"));
 var import_gray_matter = __toESM(require_gray_matter());
+var import_js_yaml = __toESM(require_js_yaml2());
 function getSafeFilePath(vaultPath, userInputPath) {
   const resolvedVault = path3.resolve(vaultPath);
   const resolvedTarget = path3.resolve(resolvedVault, userInputPath);
@@ -57150,16 +57151,40 @@ function extractWikilinks(content) {
   }
   return [...new Set(links)];
 }
+function maskFencedCode(content) {
+  const lines = content.split("\n");
+  let item = 0;
+  for (let i2 = 0; i2 < lines.length; i2++) {
+    const marker = /^[ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)+/.exec(lines[i2]);
+    if (marker) item = marker[0].length;
+    else if (/^\s*\S/.test(lines[i2]) && lines[i2].search(/\S/) < item) item = 0;
+    const open = /^([ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)*)(`{3,}(?=[^`]*$)|~{3,})/.exec(lines[i2]);
+    if (!open || open[1].length > item + 3) continue;
+    const fence = open[2];
+    const closing = new RegExp(`^[ \\t]*${fence[0]}{${fence.length},}\\s*$`);
+    for (let j2 = i2 + 1; j2 < lines.length; j2++) {
+      const indent = lines[j2].search(/\S/);
+      if (indent !== -1 && indent < item) break;
+      if (indent <= item + 3 && closing.test(lines[j2])) {
+        for (let k2 = i2 + 1; k2 < j2; k2++) lines[k2] = lines[k2].replace(/#/g, "_");
+        i2 = j2;
+        break;
+      }
+    }
+  }
+  return lines.join("\n");
+}
 function findSectionRange(content, heading) {
   const escapedHeading = heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const headingRegex = new RegExp(`^(#{1,6})\\s+${escapedHeading}\\s*$`, "m");
-  const match = headingRegex.exec(content);
+  const text = maskFencedCode(content);
+  const match = headingRegex.exec(text);
   if (!match) return null;
   const level = match[1].length;
   const headingStart = match.index;
   const headingEnd = headingStart + match[0].length;
   const bodyStart = headingEnd;
-  const rest = content.slice(bodyStart);
+  const rest = text.slice(bodyStart);
   const nextHeadingRegex = new RegExp(`^#{1,${level}}\\s`, "m");
   const nextMatch = nextHeadingRegex.exec(rest);
   const bodyEnd = nextMatch ? bodyStart + nextMatch.index : content.length;
@@ -57199,8 +57224,9 @@ function stripHeadingFromLink(link) {
   const idx = link.indexOf("#");
   return idx === -1 ? link : link.slice(0, idx);
 }
+var YAML_OPTIONS = { schema: import_js_yaml.CORE_SCHEMA };
 function applyFrontmatterUpdate(fileContent, update) {
-  const parsed = (0, import_gray_matter.default)(fileContent);
+  const parsed = (0, import_gray_matter.default)(fileContent, YAML_OPTIONS);
   if (update.updates) {
     for (const [k2, v] of Object.entries(update.updates)) {
       if (k2 === "__proto__" || k2 === "constructor" || k2 === "prototype") continue;
@@ -57214,7 +57240,7 @@ function applyFrontmatterUpdate(fileContent, update) {
     }
     parsed.data[update.key] = value;
   }
-  return import_gray_matter.default.stringify(parsed.content, parsed.data);
+  return import_gray_matter.default.stringify(parsed.content, parsed.data, YAML_OPTIONS);
 }
 function getObsidianAppConfigPath(platform = process.platform, homedir5 = os2.homedir()) {
   if (platform === "win32") {
