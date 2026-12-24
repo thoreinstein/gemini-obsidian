@@ -3,6 +3,7 @@ import * as fs from 'fs/promises';
 import * as os from 'os';
 import * as crypto from 'crypto';
 import matter from 'gray-matter';
+import { CORE_SCHEMA } from 'js-yaml';
 
 /**
  * Resolve a user-supplied relative path against a vault root, ensuring
@@ -187,9 +188,13 @@ type FrontmatterUpdate =
   | { key: string; value: string; updates?: never }
   | { updates: Record<string, unknown>; key?: never; value?: never };
 
+// The default YAML schema reads dates as Date objects, which are written back as
+// full timestamps. The core schema keeps them as the strings in the file.
+const YAML_OPTIONS = { schema: CORE_SCHEMA } as object;
+
 /** Apply a single key/value or a batch of updates to YAML frontmatter. Returns updated file content. */
 export function applyFrontmatterUpdate(fileContent: string, update: FrontmatterUpdate): string {
-  const parsed = matter(fileContent);
+  const parsed = matter(fileContent, YAML_OPTIONS);
   if (update.updates) {
     for (const [k, v] of Object.entries(update.updates)) {
       if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
@@ -200,7 +205,7 @@ export function applyFrontmatterUpdate(fileContent: string, update: FrontmatterU
     try { value = JSON.parse(String(update.value)); } catch { /* use as string */ }
     parsed.data[update.key] = value;
   }
-  return matter.stringify(parsed.content, parsed.data);
+  return matter.stringify(parsed.content, parsed.data, YAML_OPTIONS);
 }
 
 /**

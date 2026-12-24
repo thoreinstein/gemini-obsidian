@@ -223,4 +223,15 @@ describe('applyFrontmatterUpdate', () => {
     expect(parsed.data).not.toHaveProperty('constructor');
     expect(parsed.data).not.toHaveProperty('prototype');
   });
+
+  it('leaves the dates it was not asked to change as they were', () => {
+    const note = '---\ncreated: 2026-12-24\nat: \'2026-12-24T09:30:00\'\nstatus: todo\n---\nBody\n';
+    const updated = applyFrontmatterUpdate(note, { key: 'status', value: 'done' });
+    expect(updated).toBe(note.replace('todo', 'done'));
+  });
+
+  it('writes a date value unquoted', () => {
+    const updated = applyFrontmatterUpdate('---\na: 1\n---\nBody\n', { key: 'due', value: '2027-01-05' });
+    expect(updated).toContain('due: 2027-01-05\n');
+  });
 });

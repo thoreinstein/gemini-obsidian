@@ -57113,6 +57113,7 @@ var fs4 = __toESM(require("fs/promises"));
 var os2 = __toESM(require("os"));
 var crypto2 = __toESM(require("crypto"));
 var import_gray_matter = __toESM(require_gray_matter());
+var import_js_yaml = __toESM(require_js_yaml2());
 function getSafeFilePath(vaultPath, userInputPath) {
   const resolvedVault = path3.resolve(vaultPath);
   const resolvedTarget = path3.resolve(resolvedVault, userInputPath);
@@ -57223,8 +57224,9 @@ function stripHeadingFromLink(link) {
   const idx = link.indexOf("#");
   return idx === -1 ? link : link.slice(0, idx);
 }
+var YAML_OPTIONS = { schema: import_js_yaml.CORE_SCHEMA };
 function applyFrontmatterUpdate(fileContent, update) {
-  const parsed = (0, import_gray_matter.default)(fileContent);
+  const parsed = (0, import_gray_matter.default)(fileContent, YAML_OPTIONS);
   if (update.updates) {
     for (const [k2, v] of Object.entries(update.updates)) {
       if (k2 === "__proto__" || k2 === "constructor" || k2 === "prototype") continue;
@@ -57238,7 +57240,7 @@ function applyFrontmatterUpdate(fileContent, update) {
     }
     parsed.data[update.key] = value;
   }
-  return import_gray_matter.default.stringify(parsed.content, parsed.data);
+  return import_gray_matter.default.stringify(parsed.content, parsed.data, YAML_OPTIONS);
 }
 function getObsidianAppConfigPath(platform = process.platform, homedir5 = os2.homedir()) {
   if (platform === "win32") {
