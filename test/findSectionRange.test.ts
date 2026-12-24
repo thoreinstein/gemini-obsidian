@@ -87,4 +87,33 @@ describe('findSectionRange', () => {
     expect(result).not.toBeNull();
     expect(result!.headingStart).toBeGreaterThan(0);
   });
+
+  it.each([
+    ['backtick', '```bash\n# comment\n```'],
+    ['tilde', '~~~\n# comment\n~~~'],
+    ['four-backtick', '````md\n```\n# comment\n```\n````'],
+    ['indented', ' ```\n# comment\n ```'],
+    ['list item', '- step\n\n    ```sh\n    npm i\n    ```'],
+    ['opened on a list marker line', '- ```sh\n  npm i\n  ```'],
+    ['CRLF', '```\r\n# comment\r\n```\r'],
+  ])('ignores "#" lines in a %s fence', (_name, block) => {
+    const content = `## A\n${block}\ntail\n## B\nb\n`;
+    const result = findSectionRange(content, 'A')!;
+    expect(content.slice(result.bodyStart, result.bodyEnd)).toBe(`\n${block}\ntail\n`);
+  });
+
+  it('does not find a heading that only exists inside a code block', () => {
+    expect(findSectionRange('```\n## Setup\n```\n', 'Setup')).toBeNull();
+  });
+
+  it('keeps a heading that ends a list item with an open fence', () => {
+    const content = '1. one\n   ~~~\n## A\nbody\n   ~~~';
+    expect(findSectionRange(content, 'A')).not.toBeNull();
+  });
+
+  it('still ends the section when a fence is never closed', () => {
+    const content = '## A\n```\ncode\n## B\nb\n';
+    const result = findSectionRange(content, 'A')!;
+    expect(content.slice(result.bodyEnd)).toBe('## B\nb\n');
+  });
 });
