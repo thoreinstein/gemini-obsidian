@@ -34,7 +34,7 @@
   "dependencies": {
     "@lancedb/lancedb": "^0.27.2",
     "onnxruntime-node": "1.14.0",
-    "sharp": "^0.35.0"
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "^1.32.0",
